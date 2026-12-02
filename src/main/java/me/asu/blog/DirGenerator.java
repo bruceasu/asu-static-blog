@@ -38,7 +38,7 @@ public class DirGenerator {
                         if (!checkModified(file, dest)) {
                             return FileVisitResult.CONTINUE;
                         }
-                        generator.generate(file, dest, globalUrl);
+                        generateArticle(file, dest, globalUrl);
                     } else if (file.toString().endsWith(".md")) {
                         String s = file.getFileName().toString();
                         s = s.substring(0, s.length() - 2);
@@ -46,7 +46,7 @@ public class DirGenerator {
                         if (!checkModified(file, dest)) {
                             return FileVisitResult.CONTINUE;
                         }
-                        generator.generate(file, dest, globalUrl);
+                        generateArticle(file, dest, globalUrl);
                     } else {
                         // just copy as assets resource
                         Path dest = getDestPath(file, file.getFileName()
@@ -54,10 +54,11 @@ public class DirGenerator {
                         if (!diff(file, dest)) {
                             return FileVisitResult.CONTINUE;
                         }
+                        Files.createDirectories(dest.toAbsolutePath().getParent());
                         Files.copy(file, dest, StandardCopyOption.REPLACE_EXISTING);
                     }
                 } catch (Exception e) {
-                    e.printStackTrace();
+                    throw new IOException("Failed to generate " + file, e);
                 }
 
                 return FileVisitResult.CONTINUE;
@@ -65,6 +66,13 @@ public class DirGenerator {
 
 
         });
+    }
+
+    private void generateArticle(Path file, Path dest, String globalUrl) throws Exception {
+        int exitCode = generator.generate(file, dest, globalUrl);
+        if (exitCode != 0) {
+            throw new IOException("Conversion failed for " + file + " (exit code " + exitCode + ")");
+        }
     }
 
     private Path getDestPath(Path file,

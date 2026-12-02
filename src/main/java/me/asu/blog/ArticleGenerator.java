@@ -11,7 +11,6 @@ import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import me.asu.shell.ExitCodeException;
-import me.asu.shell.Shell;
 import me.asu.shell.ShellCommandExecutor;
 
 public class ArticleGenerator {
@@ -29,27 +28,23 @@ public class ArticleGenerator {
         if (!Files.isRegularFile(input)) {
             return 1;
         }
-        Path parentPath = output.getParent();
+        Path parentPath = output.toAbsolutePath().getParent();
         if (!Files.isDirectory(parentPath)) {
             Files.createDirectories(parentPath);
         }
-        String[] runScriptCommand = Shell.getRunScriptCommand(pandoc.toFile());
         Path     fileName         = input.getFileName();
         boolean  isOrgFile        = fileName.toString().endsWith(".org");
         //System.out.println("fileName = " + fileName);
         //System.out.println("isOrgFile = " + isOrgFile);
-        String[] args = {"-f", isOrgFile ? "org" : "markdown", "-t", "html",
+        String[] cmds = {pandoc.toString(), "-f", isOrgFile ? "org" : "markdown", "-t", "html",
                 "-o", output.toAbsolutePath() + ".tmp",
                 input.toAbsolutePath().toString()};
-        String[] cmds = new String[runScriptCommand.length + args.length];
-        System.arraycopy(runScriptCommand, 0, cmds, 0, runScriptCommand.length);
-        System.arraycopy(args, 0, cmds, runScriptCommand.length, args.length);
         System.out.printf("Prepare to generate files， %s => %s%n", input, output);
         System.out.printf("Execute command： %s%n", Arrays.toString(cmds));
         ShellCommandExecutor exec = new ShellCommandExecutor(null, null, 0, cmds);
+        Path tmpPath = Paths.get(output.toAbsolutePath() + ".tmp");
         try {
             exec.execute();
-            Path   tmpPath = Paths.get(output.toAbsolutePath() + ".tmp");
             String content = new String(Files.readAllBytes(tmpPath), StandardCharsets.UTF_8);
             SrcFileInfo info = isOrgFile ? getSrcFileInfoForOrg(input) : getSrcFileInfoForMd(input);
             // 模板处理
@@ -71,7 +66,7 @@ public class ArticleGenerator {
                     }
                     Map<String, Object> t = new HashMap<>();
                     t.put("tag", fileTag);
-                    t.put("tag-lowercase", fileTag.toLowerCase());
+                    t.put("tag-lowercase", fileTag.toLowerCase(Locale.ROOT));
                     tags.add(t);
                 }
                 value.put("tags", tags);
@@ -81,11 +76,10 @@ public class ArticleGenerator {
                 articleDate = new Date(info.getLastModified());
             }
             value.put("date", articleDate);
-            value.put("global_public_url", globalUrl);
+            value.put("global_public_url", globalUrl.endsWith("/") ? globalUrl : globalUrl + "/");
 
             content = TemplateHelper.parse("tmpl.post", value);
             Files.write(output, content.getBytes(StandardCharsets.UTF_8));
-            Files.deleteIfExists(tmpPath);
             return 0;
         } catch (ExitCodeException e) {
             int exitCode = e.getExitCode();
@@ -93,6 +87,8 @@ public class ArticleGenerator {
             System.out.println(exec.getOutput());
             System.out.println(e.getMessage());
             return exitCode;
+        } finally {
+            Files.deleteIfExists(tmpPath);
         }
     }
 

@@ -2,11 +2,8 @@ package me.asu.blog;
 
 import java.io.File;
 import java.net.URL;
-import java.net.URLDecoder;
-import java.security.AccessController;
-import java.security.PrivilegedAction;
+import java.net.URISyntaxException;
 import java.util.logging.Logger;
-import sun.security.action.GetPropertyAction;
 
 public class OsUtils {
 
@@ -18,14 +15,12 @@ public class OsUtils {
     }
 
     public static boolean isWindows() {
-        PrivilegedAction pa     = new GetPropertyAction("os.name");
-        String           osname = (String) AccessController.doPrivileged(pa);
+        String osname = System.getProperty("os.name", "");
         return osname.startsWith("Windows");
     }
 
     public static boolean isLinux() {
-        PrivilegedAction pa     = new GetPropertyAction("os.name");
-        String           osname = (String) AccessController.doPrivileged(pa);
+        String osname = System.getProperty("os.name", "");
         return "Linux".equals(osname);
     }
 
@@ -38,34 +33,12 @@ public class OsUtils {
         URL    url      = clz.getProtectionDomain()
                              .getCodeSource()
                              .getLocation();
-        String filePath = null;
-        if (url.toString().startsWith("jar:file:")) {
-            try {
-                filePath = URLDecoder.decode(url.getPath(), "utf-8");
-                log.config("decoded filePath = " + filePath);
-            } catch (Exception var5) {
-                var5.printStackTrace();
-            }
-
-            filePath = filePath.substring(5, filePath.indexOf("!"));
-            log.config("filePath = " + filePath);
-            filePath = filePath.substring(0, filePath.lastIndexOf("/") + 1);
-        } else {
-            try {
-                filePath = URLDecoder.decode(url.getPath(), "utf-8");
-            } catch (Exception var4) {
-                var4.printStackTrace();
-            }
-            log.config("filePath = " + filePath);
-            if (filePath.endsWith(".jar")) {
-                filePath = filePath.substring(0, filePath.lastIndexOf("/") + 1);
-            }
+        try {
+            File location = new File(url.toURI());
+            return (location.isFile() ? location.getParentFile() : location).getAbsolutePath();
+        } catch (URISyntaxException e) {
+            throw new IllegalArgumentException("Invalid application location: " + url, e);
         }
-
-        log.config("filePath = " + filePath);
-        File file = new File(filePath);
-        filePath = file.getAbsolutePath();
-        return filePath;
     }
 
     public static void simpleLogTrace() {

@@ -64,22 +64,24 @@ public class TagGenerator {
 
         // group by tags
         SortedMap<String, List<SrcFileInfo>> tags   = new TreeMap<>();
-        Set<Map<String, Object>>             tagSet = new HashSet<>();
+        SortedMap<String, Map<String, Object>> tagSet = new TreeMap<>();
         all.forEach(i -> {
             String[] fileTags = i.getFileTags();
             if (fileTags == null || fileTags.length == 0) {
                 return;
             }
+            Set<String> articleTags = new HashSet<>();
             for (String t : fileTags) {
                 if (t == null || t.trim().isEmpty()) {
                     continue;
                 }
-                String tagLowercase = t.trim().toLowerCase();
-                if (!tagSet.contains(tagLowercase)) {
+                String tagLowercase = t.trim().toLowerCase(Locale.ROOT);
+                if (!articleTags.add(tagLowercase)) continue;
+                if (!tagSet.containsKey(tagLowercase)) {
                     Map m = new HashMap();
                     m.put("tag", t.trim());
                     m.put("tag-lowercase", tagLowercase);
-                    tagSet.add(m);
+                    tagSet.put(tagLowercase, m);
                 }
                 List<SrcFileInfo> list = tags.get(tagLowercase);
                 if (list == null) {
@@ -89,7 +91,7 @@ public class TagGenerator {
                 list.add(i);
             }
         });
-        tagSet.forEach(m -> {
+        tagSet.values().forEach(m -> {
             String            t            = (String) m.get("tag-lowercase");
             List<SrcFileInfo> srcFileInfos = tags.get(t);
             srcFileInfos.sort((a, b) -> {
@@ -116,7 +118,7 @@ public class TagGenerator {
 
         Map<Object, Object> value = new HashMap<>();
         value.put("global_public_url", ctx.getBaseUrl());
-        value.put("tags", tagSet);
+        value.put("tags", new ArrayList<>(tagSet.values()));
 
         String content = TemplateHelper.parse("tmpl.tags", value);
         Files.write(tag, content.getBytes(outEncoding));
@@ -128,10 +130,7 @@ public class TagGenerator {
             List<SrcFileInfo> fileInfoList) {
         if (!fileInfoList.isEmpty()) {
             for (SrcFileInfo info : fileInfoList) {
-                Path   relativize = srcDir.relativize(info.getPath());
-                String s          = relativize.toString();
-                int    i          = s.lastIndexOf(".");
-                s = s.substring(0, i) + ".html";
+                String s = info.getOutputPath(srcDir).toString();
                 Path   destPath = Paths.get(contextPath, s);
                 String href     = String.format("%s", destPath.toString()
                                                               .replace(File.separator, "/"));

@@ -71,10 +71,7 @@ public class ReportIndexGenerator {
         SimpleDateFormat          sdf  = new SimpleDateFormat("yyyy-MM-dd");
         if (!fileInfoList.isEmpty()) {
             for (SrcFileInfo info : fileInfoList) {
-                Path   relativize = srcDir.relativize(info.getPath());
-                String s          = relativize.toString();
-                int    i          = s.lastIndexOf(".");
-                s = s.substring(0, i) + ".html";
+                String s = info.getOutputPath(srcDir).toString();
                 Path                destPath = Paths.get(destContextPath, s);
                 String              href     = String.format("%s", destPath.toString()
                                                                            .replace(File.separator, "/"));
@@ -98,7 +95,7 @@ public class ReportIndexGenerator {
                         }
                         Map<String, Object> t = new HashMap<>();
                         t.put("tag", fileTag);
-                        t.put("tag-lowercase", fileTag.toLowerCase());
+                        t.put("tag-lowercase", fileTag.toLowerCase(Locale.ROOT));
                         tags.add(t);
                     }
                     m.put("tags", tags);

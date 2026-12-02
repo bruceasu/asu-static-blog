@@ -3,6 +3,7 @@ package me.asu.blog;
 import java.text.ParsePosition;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.TimeZone;
 
 public class DateUtils {
 
@@ -11,6 +12,8 @@ public class DateUtils {
      * @return 解析出来的日期，如果没有匹配的返回null
      */
     public static Date parseDate(String inputDate) {
+        if (inputDate == null || inputDate.trim().isEmpty()) return null;
+        inputDate = inputDate.trim();
         //可能出现的时间格式
         String[] patterns = {"yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
                 "yyyy-MM-dd'T'HH:mm:ss'Z'", "yyyy-MM-dd HH:mm:ss.SSS",
@@ -20,11 +23,13 @@ public class DateUtils {
         SimpleDateFormat df = new SimpleDateFormat();
         for (String pattern : patterns) {
             df.applyPattern(pattern);
+            df.setTimeZone(pattern.endsWith("'Z'")
+                    ? TimeZone.getTimeZone("UTC") : TimeZone.getDefault());
             //设置解析日期格式是否严格解析日期
             df.setLenient(false);
             ParsePosition pos  = new ParsePosition(0);
             Date          date = df.parse(inputDate, pos);
-            if (date != null) {
+            if (date != null && pos.getIndex() == inputDate.length()) {
                 return date;
             }
         }

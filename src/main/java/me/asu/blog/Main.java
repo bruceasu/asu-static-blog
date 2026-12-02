@@ -68,29 +68,24 @@ class Main {
         ctx.setBookTarget(bookTarget);
     }
 
-    public static void main(String[] args) {
-        try {
-            ArticleGenerator ag = new ArticleGenerator(ctx.getPandocPath());
-            generatePosts(ag);
-            generateIndex();
+    public static void main(String[] args) throws Exception {
+        ArticleGenerator ag = new ArticleGenerator(ctx.getPandocPath());
+        generatePosts(ag);
+        generateIndex();
 
-            generateWiki(ag);
-            generateWikiIndex();
+        generateWiki(ag);
+        generateWikiIndex();
 
-            generateReprint(ag);
-            generateReprintIndex();
+        generateReprint(ag);
+        generateReprintIndex();
 
-            generateTags();
+        generateTags();
 
-            generateArchive();
+        generateArchive();
 
-            generateBooks(ag);
+        generateBooks(ag);
 
-            copyRes();
-
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+        copyRes();
     }
 
     public static void generatePosts(ArticleGenerator ag) throws Exception {

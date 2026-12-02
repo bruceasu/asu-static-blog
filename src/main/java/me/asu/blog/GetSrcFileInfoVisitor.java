@@ -88,10 +88,10 @@ public class GetSrcFileInfoVisitor extends SimpleFileVisitor<Path> {
             s.setFileTags(tags);
         }
 
-        String descRegex = "^\\s*<meta name=\"description\"\\s+content=\"(.+)\"\\s*/>\\s*$";
+        String descRegex = "^\\s*<meta name=\"description\"\\s+content=\"(.+)\"\\s*/?>\\s*$";
         s.setDescription(getHtmlMeta(descRegex, lines));
 
-        String authorRegex = "^\\s*<meta name=\"author\"\\s+content=\"(.+)\"\\s*/>\\s*$";
+        String authorRegex = "^\\s*<meta name=\"author\"\\s+content=\"(.+)\"\\s*/?>\\s*$";
         s.setAuthor(getHtmlMeta(authorRegex, lines));
 
         String authorWebSiteRegex = "^\\s*<meta name=\"author-website\"\\s+content=\"(.+)\"\\s*/?>\\s*$";
@@ -224,11 +224,7 @@ public class GetSrcFileInfoVisitor extends SimpleFileVisitor<Path> {
         for (String str : lines) {
             Matcher m = pattern.matcher(str);
             if (m.matches()) {
-                String comment = m.group(1);
-                Matcher m2 = pattern.matcher(comment);
-                if (m2.matches()) {
-                    return m2.group(1);
-                }
+                return m.group(1);
             }
         }
         return null;

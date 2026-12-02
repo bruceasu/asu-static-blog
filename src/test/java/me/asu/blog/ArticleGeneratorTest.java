@@ -14,9 +14,9 @@ class ArticleGeneratorTest {
     static {
         TemplateHelper.init("src/main/templates");
         ctx.setBaseUrl(globalUrl);
-        ctx.setPandocPath("D:\\blog\\_scripts\\pandoc.exe");
+        ctx.setPandocPath("Y:\\blog\\_scripts\\pandoc.exe");
         ag = new ArticleGenerator(ctx.getPandocPath());
-        String blogHome = "D:\\blog\\";
+        String blogHome = "D:\\03_projects\\suk\\bruceasu.github.io";
         ctx.setHome(blogHome);
         String src = "_src";
         String assets = "_assets";

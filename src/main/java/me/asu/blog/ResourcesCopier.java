@@ -8,6 +8,7 @@ import java.nio.file.attribute.BasicFileAttributes;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HashSet;
+import java.util.Locale;
 
 /**
  * @author suk
@@ -23,12 +24,12 @@ public class ResourcesCopier {
             baseExtension = "";
         }
         String[]        split       = baseExtension.trim()
-                                                   .toLowerCase()
+                                                   .toLowerCase(Locale.ROOT)
                                                    .split("\\|");
         HashSet<String> extendsions = new HashSet<>();
         for (String s : split) {
             if (s != null && !s.trim().isEmpty()) {
-                extendsions.add(s);
+                extendsions.add(s.trim());
             }
         }
 
@@ -37,7 +38,7 @@ public class ResourcesCopier {
 
             @Override
             public FileVisitResult visitFile(Path file,
-                    BasicFileAttributes attrs) {
+                    BasicFileAttributes attrs) throws IOException {
                 try {
 
                     String f = file.toString();
@@ -45,7 +46,7 @@ public class ResourcesCopier {
                     if (i == -1) {
                         return FileVisitResult.CONTINUE;
                     }
-                    String ext = f.substring(i + 1).toLowerCase();
+                    String ext = f.substring(i + 1).toLowerCase(Locale.ROOT);
                     if (extendsions.contains(ext)) {
                         Path relativize = inputDir.relativize(file);
                         Path dest       = Paths.get(outDir.toString(), relativize
@@ -63,7 +64,7 @@ public class ResourcesCopier {
                     }
 
                 } catch (Exception e) {
-                    e.printStackTrace();
+                    throw new IOException("Failed to copy resource " + file, e);
                 }
 
                 return FileVisitResult.CONTINUE;
